@@ -83,20 +83,19 @@ export async function deleteStudent(id) {
   return handleJson(res);
 }
 
-export async function getAttendance(date) {
-  const res = await fetch(`${BASE}/attendance?date=${date}`, { headers: authHeaders() });
+export async function getAttendance(date, shift = 'MORNING') {
+  const res = await fetch(`${BASE}/attendance?date=${date}&shift=${shift}`, { headers: authHeaders() });
   return handleJson(res);
 }
 
-export async function saveAttendance(date, records) {
+export async function saveAttendance(date, shift, records) {
   const res = await fetch(`${BASE}/attendance`, {
     method: 'POST',
     headers: authHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ date, records }),
+    body: JSON.stringify({ date, shift, records }),
   });
   return handleJson(res);
 }
-
 export async function getFees(month) {
   const res = await fetch(`${BASE}/fees?month=${month}`, { headers: authHeaders() });
   return handleJson(res);

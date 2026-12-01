@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getAttendance, saveAttendance, groupByBatch } from '../api';
 
-function getAbsentWhatsAppLink(record, date) {
+function getAbsentWhatsAppLink(record, date, shift) {
   let digits = (record.parent_phone || '').replace(/\D/g, '');
   if (digits.length === 11 && digits.startsWith('0')) digits = '91' + digits.slice(1);
   else if (digits.length === 10) digits = '91' + digits;
@@ -13,23 +13,26 @@ function getAbsentWhatsAppLink(record, date) {
     if (inst.institute_name) instName = inst.institute_name;
   } catch {}
 
-  const msg = `ନମସ୍କାର! ଆଜି (${date}) ${record.name} ଟ୍ୟୁସନ୍ କ୍ଲାସ୍‌ରେ ଅନୁପସ୍ଥିତ ଅଛନ୍ତି। - ${instName}`;
+  const shiftLabel = shift === 'EVENING' ? 'ସନ୍ଧ୍ୟା (Evening)' : 'ସକାଳ (Morning)';
+  const msg = `ନମସ୍କାର! ଆଜି (${date} - ${shiftLabel}) ${record.name} ଟ୍ୟୁସନ୍ କ୍ଲାସ୍‌ରେ ଅନୁପସ୍ଥିତ ଅଛନ୍ତି। - ${instName}`;
   return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
 }
 
 export default function Attendance() {
   const today = new Date().toISOString().slice(0, 10);
+  const defaultShift = new Date().getHours() >= 13 ? 'EVENING' : 'MORNING';
   const [date, setDate] = useState(today);
+  const [shift, setShift] = useState(defaultShift);
   const [records, setRecords] = useState([]);
   const [selectedBatch, setSelectedBatch] = useState('ALL');
   const [savedMsg, setSavedMsg] = useState('');
 
   useEffect(() => {
     setSavedMsg('');
-    getAttendance(date).then((data) => {
+    getAttendance(date, shift).then((data) => {
       setRecords((data.records || []).map((r) => ({ ...r, status: r.status || 'PRESENT' })));
     });
-  }, [date]);
+  }, [date, shift]);
 
   function toggleStatus(studentId) {
     setSavedMsg('');
@@ -45,9 +48,10 @@ export default function Attendance() {
   async function handleSave() {
     await saveAttendance(
       date,
+      shift,
       records.map(({ student_id, status }) => ({ student_id, status }))
     );
-    setSavedMsg(`Saved attendance for ${date}!`);
+    setSavedMsg(`Saved ${shift.toLowerCase()} attendance for ${date}!`);
   }
 
   const grouped = groupByBatch(records);
@@ -59,6 +63,23 @@ export default function Attendance() {
       <div className="header-row">
         <h2>Daily Attendance</h2>
         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      </div>
+
+      <div className="tabs" style={{ marginTop: 0, marginBottom: '12px' }}>
+        <button
+          onClick={() => setShift('MORNING')}
+          className={shift === 'MORNING' ? 'btn-primary' : 'btn-outline'}
+          style={{ flex: 1 }}
+        >
+          Morning Shift
+        </button>
+        <button
+          onClick={() => setShift('EVENING')}
+          className={shift === 'EVENING' ? 'btn-primary' : 'btn-outline'}
+          style={{ flex: 1 }}
+        >
+          Evening Shift
+        </button>
       </div>
 
       {batchNames.length > 1 && (
@@ -81,7 +102,7 @@ export default function Attendance() {
           </h3>
           <div className="list" style={{ marginTop: 0 }}>
             {list.map((r) => {
-              const absentLink = r.status === 'ABSENT' ? getAbsentWhatsAppLink(r, date) : null;
+              const absentLink = r.status === 'ABSENT' ? getAbsentWhatsAppLink(r, date, shift) : null;
               return (
                 <div key={r.student_id} className="card row">
                   <strong>{r.name}</strong>

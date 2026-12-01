@@ -15,6 +15,30 @@ async function addColumnIfMissing(table, column, definition) {
   }
 }
 
+async function migrateAttendanceShift() {
+  const info = await db.execute('PRAGMA table_info(attendance)');
+  const hasShift = info.rows.some((col) => col.name === 'shift');
+  if (!hasShift) {
+    await db.executeMultiple(`
+      CREATE TABLE attendance_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        institute_id INTEGER NOT NULL DEFAULT 1,
+        student_id INTEGER NOT NULL,
+        date TEXT NOT NULL,
+        shift TEXT NOT NULL DEFAULT 'MORNING' CHECK(shift IN ('MORNING', 'EVENING')),
+        status TEXT NOT NULL CHECK(status IN ('PRESENT', 'ABSENT')),
+        UNIQUE(student_id, date, shift),
+        FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+      );
+      INSERT INTO attendance_new (id, institute_id, student_id, date, shift, status)
+      SELECT id, institute_id, student_id, date, 'MORNING', status FROM attendance;
+      DROP TABLE attendance;
+      ALTER TABLE attendance_new RENAME TO attendance;
+    `);
+    console.log('Migrated attendance table to support Morning/Evening shifts!');
+  }
+}
+
 async function initDb() {
   await db.executeMultiple(`
     CREATE TABLE IF NOT EXISTS institutes (
@@ -45,8 +69,9 @@ async function initDb() {
       institute_id INTEGER NOT NULL DEFAULT 1,
       student_id INTEGER NOT NULL,
       date TEXT NOT NULL,
+      shift TEXT NOT NULL DEFAULT 'MORNING' CHECK(shift IN ('MORNING', 'EVENING')),
       status TEXT NOT NULL CHECK(status IN ('PRESENT', 'ABSENT')),
-      UNIQUE(student_id, date),
+      UNIQUE(student_id, date, shift),
       FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
     );
 
@@ -56,6 +81,7 @@ async function initDb() {
       student_id INTEGER NOT NULL,
       billing_month TEXT NOT NULL,
       amount INTEGER NOT NULL,
+      paid_amount INTEGER NOT NULL DEFAULT 0,
       status TEXT NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING', 'PAID')),
       paid_at TEXT,
       UNIQUE(student_id, billing_month),
@@ -68,6 +94,7 @@ async function initDb() {
   await addColumnIfMissing('fee_records', 'institute_id', 'INTEGER NOT NULL DEFAULT 1');
   await addColumnIfMissing('fee_records', 'paid_amount', 'INTEGER NOT NULL DEFAULT 0');
   await db.execute("UPDATE fee_records SET paid_amount = amount WHERE status = 'PAID' AND paid_amount = 0");
+  await migrateAttendanceShift();
 
   console.log('Turso Cloud DB & multi-tenant tables ready!');
 }
