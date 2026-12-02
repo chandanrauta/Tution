@@ -135,3 +135,32 @@ export function groupByBatch(items) {
     return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
   });
 }
+export async function getEnquiries() {
+  const res = await fetch(`${BASE}/enquiries`, { headers: authHeaders() });
+  return handleJson(res);
+}
+
+export async function addEnquiry(data) {
+  const res = await fetch(`${BASE}/enquiries`, {
+    method: 'POST',
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify(data),
+  });
+  return handleJson(res);
+}
+
+export async function convertEnquiry(id) {
+  const res = await fetch(`${BASE}/enquiries/${id}/convert`, {
+    method: 'POST',
+    headers: authHeaders(),
+  });
+  return handleJson(res);
+}
+
+export async function deleteEnquiry(id) {
+  const res = await fetch(`${BASE}/enquiries/${id}`, {
+    method: 'DELETE',
+    headers: authHeaders(),
+  });
+  return handleJson(res);
+}

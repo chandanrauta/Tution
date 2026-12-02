@@ -7,7 +7,8 @@ const STANDARD_CLASSES = [
   '7th', '8th', '9th', '10th', '11th', '12th',
 ];
 
-const EMPTY_FORM = { name: '', batchChoice: '10th', customBatch: '', parent_phone: '', monthly_fee: '' };
+const TODAY = new Date().toISOString().slice(0, 10);
+const EMPTY_FORM = { name: '', batchChoice: '10th', customBatch: '', parent_phone: '', monthly_fee: '', joined_at: TODAY };
 
 function normalizeBatch(raw = '') {
   return raw.trim().replace(/\s+/g, ' ').replace(/^(\d+)\s+(st|nd|rd|th)$/i, '$1$2');
@@ -60,6 +61,7 @@ export default function Students() {
       batch: finalBatch,
       parent_phone: form.parent_phone,
       monthly_fee: form.monthly_fee,
+      joined_at: form.joined_at || TODAY,
     };
 
     const res = editingId
@@ -87,6 +89,7 @@ export default function Students() {
       customBatch: isStandard ? '' : clean,
       parent_phone: s.parent_phone || '',
       monthly_fee: s.monthly_fee ?? '',
+      joined_at: (s.joined_at || TODAY).slice(0, 10),
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -196,6 +199,15 @@ export default function Students() {
           value={form.monthly_fee}
           onChange={(e) => setForm({ ...form, monthly_fee: e.target.value })}
         />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <span className="sub" style={{ margin: 0, whiteSpace: 'nowrap' }}>Joined:</span>
+          <input
+            type="date"
+            value={form.joined_at}
+            onChange={(e) => setForm({ ...form, joined_at: e.target.value })}
+            style={{ flex: 1 }}
+          />
+        </div>
 
         {error && <div style={{ color: '#dc2626', fontSize: '13px', fontWeight: 600 }}>{error}</div>}
 
@@ -248,7 +260,9 @@ export default function Students() {
               <div key={s.id} className={`card row ${!s.is_active ? 'muted' : ''}`}>
                 <div>
                   <strong>{s.name}</strong>
-                  <div className="sub">Fee: ₹{s.monthly_fee}/mo · Phone: {s.parent_phone || '—'}</div>
+                  <div className="sub">
+                    ₹{s.monthly_fee}/mo · {s.parent_phone || '—'} · Joined: {(s.joined_at || '').slice(0, 10)}
+                  </div>
                 </div>
                 <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                   <button onClick={() => startEdit(s)} className="btn-outline">Edit</button>

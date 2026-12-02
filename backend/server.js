@@ -9,6 +9,7 @@ const authRouter = require('./routes/auth');
 const studentsRouter = require('./routes/students');
 const attendanceRouter = require('./routes/attendance');
 const feesRouter = require('./routes/fees');
+const enquiriesRouter = require('./routes/enquiries');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -21,6 +22,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/students', requireAuth, studentsRouter);
 app.use('/api/attendance', requireAuth, attendanceRouter);
 app.use('/api/fees', requireAuth, feesRouter);
+app.use('/api/enquiries', requireAuth, enquiriesRouter);
 
 app.use(express.static(path.join(__dirname, '../frontend/dist')));
 app.use((req, res) => {

@@ -87,6 +87,19 @@ async function initDb() {
       UNIQUE(student_id, billing_month),
       FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
     );
+    CREATE TABLE IF NOT EXISTS enquiries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      institute_id INTEGER NOT NULL DEFAULT 1,
+      name TEXT NOT NULL,
+      parent_phone TEXT NOT NULL,
+      batch TEXT DEFAULT '',
+      expected_fee INTEGER NOT NULL DEFAULT 0,
+      notes TEXT DEFAULT '',
+      follow_up_date TEXT DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'NEW' CHECK(status IN ('NEW', 'JOINED')),
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (institute_id) REFERENCES institutes(id) ON DELETE CASCADE
+    );
   `);
 
   await addColumnIfMissing('students', 'institute_id', 'INTEGER NOT NULL DEFAULT 1');

@@ -41,18 +41,21 @@ body {
 }
 
 .nav-links {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  display: flex;
   gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
 }
 
 .nav-links a {
+  flex: 1;
+  white-space: nowrap;
   text-align: center;
   text-decoration: none;
   color: #475569;
   font-size: 13px;
   font-weight: 600;
-  padding: 8px 4px;
+  padding: 8px 10px;
   border-radius: 8px;
   background: #f8fafc;
 }
