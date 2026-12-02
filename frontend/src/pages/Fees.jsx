@@ -23,11 +23,16 @@ function getInstituteInfo() {
   }
 }
 
-function getWhatsAppLink(record, monthLabel) {
-  let digits = (record.parent_phone || '').replace(/\D/g, '');
+function getPhoneDigits(raw) {
+  let digits = (raw || '').replace(/\D/g, '');
   if (digits.length === 11 && digits.startsWith('0')) digits = '91' + digits.slice(1);
   else if (digits.length === 10) digits = '91' + digits;
-  if (digits.length < 10) return null;
+  return digits.length >= 10 ? digits : null;
+}
+
+function getWhatsAppLink(record, monthLabel) {
+  const digits = getPhoneDigits(record.parent_phone);
+  if (!digits) return null;
 
   const inst = getInstituteInfo();
   const instName = inst.institute_name || 'Triad Study Circle';
@@ -88,23 +93,28 @@ export default function Fees() {
   }
 
   function exportCsv() {
-  const header = 'Name,Batch,Phone,Total Fee,Paid,Pending,Status,Paid At\n';
-  const rows = records.map((r) => {
-    const paid = r.paid_amount || 0;
-    const pending = Math.max(0, r.amount - paid);
-    return `"${r.name}","${r.batch || ''}","${r.parent_phone || ''}",${r.amount},${paid},${pending},${r.status},"${r.paid_at || ''}"`;
-  });
-  const blob = new Blob([header + rows.join('\n')], { type: 'text/csv' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `fees_${month}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
+    const header = 'Name,Batch,Phone,Total Fee,Paid,Pending,Status,Paid At\n';
+    const rows = records.map((r) => {
+      const paid = r.paid_amount || 0;
+      const pending = Math.max(0, r.amount - paid);
+      return `"${r.name}","${r.batch || ''}","${r.parent_phone || ''}",${r.amount},${paid},${pending},${r.status},"${r.paid_at || ''}"`;
+    });
+    const blob = new Blob([header + rows.join('\n')], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `fees_${month}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
   const monthLabel = formatMonthLabel(month);
   const allGrouped = groupByBatch(records);
   const batchNames = allGrouped.map(([b]) => b);
+
+  const pendingCount = records.filter((r) => r.status === 'PENDING').length;
+  const paidCount = records.filter((r) => r.status === 'PAID').length;
+  const tabCounts = { ALL: records.length, PENDING: pendingCount, PAID: paidCount };
 
   const statusFiltered = records.filter((r) => filter === 'ALL' || r.status === filter);
   const grouped = groupByBatch(statusFiltered);
@@ -115,13 +125,12 @@ export default function Fees() {
 
   return (
     <div>
-      <h2><div className="header-row">
-     <h2 style={{ margin: 0 }}>Fee Tracker</h2>
-     <button onClick={exportCsv} className="btn-outline" style={{ fontSize: '13px' }}>
-       Export CSV
-     </button>
-   </div>
-   </h2>
+      <div className="header-row">
+        <h2 style={{ margin: 0 }}>Fee Tracker</h2>
+        <button onClick={exportCsv} className="btn-outline" style={{ fontSize: '13px' }}>
+          Export CSV
+        </button>
+      </div>
 
       <div className="card row" style={{ marginBottom: '12px' }}>
         <button onClick={() => setMonth(shiftMonth(month, -1))} className="btn-outline">◀ Prev</button>
@@ -145,7 +154,7 @@ export default function Fees() {
       <div className="tabs">
         {['ALL', 'PENDING', 'PAID'].map((tab) => (
           <button key={tab} onClick={() => setFilter(tab)} className={filter === tab ? 'btn-primary' : 'btn-outline'}>
-            {tab}
+            {tab} ({tabCounts[tab]})
           </button>
         ))}
       </div>
@@ -170,6 +179,7 @@ export default function Fees() {
           </h3>
           <div className="list" style={{ marginTop: 0 }}>
             {list.map((r) => {
+              const phoneDigits = getPhoneDigits(r.parent_phone);
               const waLink = getWhatsAppLink(r, monthLabel);
               const paid = r.paid_amount || 0;
               const isPartial = r.status === 'PENDING' && paid > 0;
@@ -190,6 +200,15 @@ export default function Fees() {
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                      {phoneDigits && (
+                        <a
+                          href={`tel:+${phoneDigits}`}
+                          className="btn-outline"
+                          style={{ color: '#1d4ed8', borderColor: '#bfdbfe' }}
+                        >
+                          Call
+                        </a>
+                      )}
                       {waLink && (
                         <a
                           href={waLink}
